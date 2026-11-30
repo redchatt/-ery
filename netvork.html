@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Option - Admin Panel</title>
+    <style>
+        :root {
+            --bg: #06070a;
+            --card: #101218;
+            --border: rgba(255, 255, 255, 0.14);
+            --white: #ffffff;
+            --green: #00e676;
+            --red: #ff1744;
+            --yellow: #ffd600;
+            --muted: #8e94a5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--white);
+            padding: 16px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.08);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-left img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid #fff;
+            object-fit: cover;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        input[type="number"], input[type="text"] {
+            background: #06070a;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-white { background: #fff; color: #000; box-shadow: 0 0 12px rgba(255,255,255,0.4); }
+        .btn-green { background: var(--green); color: #000; }
+        .btn-red { background: var(--red); color: #fff; }
+        .btn-yellow { background: var(--yellow); color: #000; }
+
+        .item-box {
+            background: #090a0f;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .badge-pending { background: rgba(255, 214, 0, 0.2); color: var(--yellow); }
+        .badge-approved { background: rgba(0, 230, 118, 0.2); color: var(--green); }
+        .badge-rejected { background: rgba(255, 23, 68, 0.2); color: var(--red); }
+
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #fff;
+            color: #000;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-weight: 800;
+            display: none;
+            box-shadow: 0 0 20px rgba(255,255,255,0.6);
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <header>
+        <div class="header-left">
+            <img src="photo_2026-11-30_13-15-03.jpg" alt="Logo">
+            <div>
+                <h2 style="font-size: 18px;">SaaS Option Admin</h2>
+                <span style="font-size: 12px; color: var(--muted);">Real-Time Firebase İdarəetmə Mərkəzi</span>
+            </div>
+        </div>
+        <button class="btn-white" onclick="loadAllData()">↻ Yenilə</button>
+    </header>
+
+    <!-- Game Win Probability Settings -->
+    <div class="card">
+        <div class="card-title">
+            <span>🎯 Oyun Qazanma Ehtimalı (Alqoritm Faizi)</span>
+            <span id="current-prob-display" style="color: var(--green);">45%</span>
+        </div>
+        <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+            İstifadəçilərin Yuxarı/Aşağı mərclərində udmaq ehtimalını təyin edin (0% = həmişə uduzur, 100% = həmişə udur).
+        </p>
+        <div class="control-row">
+            <input type="number" id="win-prob-input" min="0" max="100" placeholder="Məs: 35">
+            <button class="btn-white" onclick="saveWinProbability()">Faizi Yadda Saxla</button>
+        </div>
+    </div>
+
+    <!-- Withdrawal Requests -->
+    <div class="card">
+        <div class="card-title">
+            <span>💸 Çıxarış Sorğuları</span>
+            <span id="pending-count" class="badge badge-pending">0 Gözləyən</span>
+        </div>
+        <div id="withdrawals-container">Yüklənir...</div>
+    </div>
+
+    <!-- Users Management -->
+    <div class="card">
+        <div class="card-title">
+            <span>👥 İstifadəçilər və Balans İdarəetməsi</span>
+            <span id="users-count" style="font-size: 13px; color: var(--muted);">0 İstifadəçi</span>
+        </div>
+        <div id="users-container">Yüklənir...</div>
+    </div>
+
+    <script>
+        const DB_URL = "https://sell-c3c89-default-rtdb.firebaseio.com";
+
+        function notify(msg) {
+            const t = document.getElementById("toast");
+            t.innerText = msg;
+            t.style.display = "block";
+            setTimeout(() => t.style.display = "none", 3000);
+        }
+
+        window.addEventListener("load", () => {
+            loadAllData();
+            setInterval(loadAllData, 6000);
+        });
+
+        async function loadAllData() {
+            try {
+                const [sRes, wRes, uRes] = await Promise.all([
+                    fetch(`${DB_URL}/settings.json`),
+                    fetch(`${DB_URL}/withdrawals.json`),
+                    fetch(`${DB_URL}/users.json`)
+                ]);
+
+                const settings = await sRes.json();
+                const withdrawals = await wRes.json();
+                const users = await uRes.json();
+
+                if (settings && typeof settings.winProbability !== "undefined") {
+                    document.getElementById("current-prob-display").innerText = settings.winProbability + "%";
+                    if (!document.getElementById("win-prob-input").value) {
+                        document.getElementById("win-prob-input").value = settings.winProbability;
+                    }
+                }
+
+                renderWithdrawals(withdrawals);
+                renderUsers(users);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function saveWinProbability() {
+            const val = parseInt(document.getElementById("win-prob-input").value);
+            if (isNaN(val) || val < 0 || val > 100) return notify("0 ilə 100 arasında rəqəm yazın!");
+
+            await fetch(`${DB_URL}/settings.json`, {
+                method: "PATCH",
+                body: JSON.stringify({ winProbability: val })
+            });
+            document.getElementById("current-prob-display").innerText = val + "%";
+            notify("Qazanma ehtimalı yeniləndi: " + val + "%");
+        }
+
+        function renderWithdrawals(data) {
+            const container = document.getElementById("withdrawals-container");
+            container.innerHTML = "";
+            if (!data) {
+                container.innerHTML = "<p style='color:var(--muted); font-size:13px;'>Hələ çıxarış sorğusu yoxdur.</p>";
+                document.getElementById("pending-count").innerText = "0 Gözləyən";
+                return;
+            }
+
+            const list = Object.values(data).sort((a, b) => b.createdAt - a.createdAt);
+            const pendingCount = list.filter(x => x.status === "pending").length;
+            document.getElementById("pending-count").innerText = `${pendingCount} Gözləyən`;
+
+            list.forEach(item => {
+                let badgeClass = "badge-pending";
+                let badgeLabel = "Gözləmədədir";
+                if (item.status === "approved") { badgeClass = "badge-approved"; badgeLabel = "Ödəniş edildi"; }
+                if (item.status === "rejected") { badgeClass = "badge-rejected"; badgeLabel = "Rədd edildi"; }
+
+                const div = document.createElement("div");
+                div.className = "item-box";
+                div.innerHTML = `
+                    <div class="item-top">
+                        <div>
+                            <strong>${item.userName}</strong> (TG ID: ${item.tgId})<br>
+                            <span style="font-size:13px; color:#fff;">Bank: <b>${item.bank}</b> | Kart: <b>${item.card}</b></span><br>
+                            <span style="font-size:13px; color:var(--green);">Məbləğ: ${item.amountLocal} ${item.currency} (Ödəniləcək: ${item.netLocal} ${item.currency})</span>
+                        </div>
+                        <span class="badge ${badgeClass}">${badgeLabel}</span>
+                    </div>
+                    ${item.status === "pending" ? `
+                    <div class="control-row">
+                        <button class="btn-green" onclick="handleWithdrawal('${item.id}', 'approved', '${item.tgId}', ${item.amountUSD})">✓ Ödəniş Edildi (Təsdiq)</button>
+                        <button class="btn-red" onclick="handleWithdrawal('${item.id}', 'rejected', '${item.tgId}', ${item.amountUSD})">✕ Rədd Et (Balansa Qaytar)</button>
+                    </div>` : ""}
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function handleWithdrawal(reqId, newStatus, tgId, amountUSD) {
+            await fetch(`${DB_URL}/withdrawals/${reqId}/status.json`, {
+                method: "PUT",
+                body: JSON.stringify(newStatus)
+            });
+
+            if (newStatus === "rejected") {
+                const uRes = await fetch(`${DB_URL}/users/${tgId}/balanceUSD.json`);
+                const currentBal = parseFloat(await uRes.json()) || 0;
+                const refunded = Number((currentBal + parseFloat(amountUSD)).toFixed(4));
+                await fetch(`${DB_URL}/users/${tgId}/balanceUSD.json`, {
+                    method: "PUT",
+                    body: JSON.stringify(refunded)
+                });
+                notify("Sorğu rədd edildi və məbləğ istifadəçinin balansına qaytarıldı!");
+            } else {
+                notify("Çıxarış təsdiqləndi (Ödəniş edildi)!");
+            }
+            loadAllData();
+        }
+
+        function renderUsers(data) {
+            const container = document.getElementById("users-container");
+            container.innerHTML = "";
+            if (!data) {
+                container.innerHTML = "<p style='color:var(--muted); font-size:13px;'>İstifadəçi tapılmadı.</p>";
+                return;
+            }
+
+            const list = Object.values(data);
+            document.getElementById("users-count").innerText = `${list.length} İstifadəçi`;
+
+            list.forEach(u => {
+                const bal = parseFloat(u.balanceUSD || 0).toFixed(2);
+                const isBanned = Boolean(u.banned);
+
+                const div = document.createElement("div");
+                div.className = "item-box";
+                div.innerHTML = `
+                    <div class="item-top">
+                        <div>
+                            <strong>${u.name}</strong> (${u.username || ""})<br>
+                            <span style="font-size:12px; color:var(--muted);">Unikal ID: <b style="color:#fff;">${u.customId || "-"}</b> | TG ID: ${u.tgId}</span><br>
+                            <span style="font-size:14px; color:var(--green); font-weight:800;">Balans: $${bal}</span>
+                        </div>
+                        <span class="badge ${isBanned ? 'badge-rejected' : 'badge-approved'}">${isBanned ? 'BANLANIB' : 'AKTİV'}</span>
+                    </div>
+                    <div class="control-row">
+                        <input type="number" id="bal-input-${u.tgId}" placeholder="Məbləğ ($)" step="any" style="width:120px;">
+                        <button class="btn-green" onclick="modifyBalance('${u.tgId}', 'add')">+ Əlavə Et</button>
+                        <button class="btn-yellow" onclick="modifyBalance('${u.tgId}', 'sub')">- Sil</button>
+                        <button class="${isBanned ? 'btn-white' : 'btn-red'}" onclick="toggleBan('${u.tgId}', ${!isBanned})">
+                            ${isBanned ? 'Banı Aç' : 'Banla'}
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function modifyBalance(tgId, action) {
+            const input = document.getElementById(`bal-input-${tgId}`);
+            const amount = parseFloat(input.value);
+            if (isNaN(amount) || amount <= 0) return notify("Düzgün məbləğ yazın!");
+
+            const res = await fetch(`${DB_URL}/users/${tgId}/balanceUSD.json`);
+            const current = parseFloat(await res.json()) || 0;
+            const updated = action === "add" ? current + amount : Math.max(0, current - amount);
+
+            await fetch(`${DB_URL}/users/${tgId}/balanceUSD.json`, {
+                method: "PUT",
+                body: JSON.stringify(Number(updated.toFixed(4)))
+            });
+
+            input.value = "";
+            notify(action === "add" ? `+$${amount} əlavə edildi!` : `-$${amount} balansdan silindi!`);
+            loadAllData();
+        }
+
+        async function toggleBan(tgId, banState) {
+            await fetch(`${DB_URL}/users/${tgId}/banned.json`, {
+                method: "PUT",
+                body: JSON.stringify(banState)
+            });
+            notify(banState ? "İstifadəçi banlandı!" : "İstifadəçinin banı açıldı!");
+            loadAllData();
+        }
+    </script>
+</body>
+</html>
