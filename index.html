@@ -896,7 +896,13 @@
         let isTrading = false;
         let tgUser = { id: "guest_" + Math.floor(100000 + Math.random() * 900000), name: "İstifadəçi", username: "saas_trader" };
 
-        // Splash Loader
+        // Chart & Trade Outcome Variables
+        let chartPoints = [115, 116, 114, 117, 118, 116, 119, 118, 120, 119, 121, 120, 122, 121, 123, 122, 124, 123, 125, 124];
+        let tradeDirection = null;      // "UP" or "DOWN"
+        let tradePlannedWin = null;     // true or false (determined by winProbability)
+        let tradeEntryPrice = null;     // price when trade was placed
+        let tradeStepCount = 0;       // ticks elapsed during active trade
+
         window.addEventListener("load", () => {
             let progress = 0;
             const bar = document.getElementById("loader-fill");
@@ -1047,25 +1053,45 @@
             setTimeout(() => t.style.display = "none", 3000);
         }
 
-        // Live Chart Engine
-        let chartPoints = [100, 102, 101, 104, 103, 106, 105, 108, 107, 110, 109, 112, 114, 113, 115, 114, 116, 118, 117, 119];
-        let tradeDirection = null;
-        let entryPrice = null;
-
+        // Live Chart Engine synced with trade direction & win/loss outcome
         function startChartEngine() {
             const canvas = document.getElementById("tradeChart");
             const ctx = canvas.getContext("2d");
 
             setInterval(() => {
                 const last = chartPoints[chartPoints.length - 1];
-                let delta = (Math.random() - 0.49) * 3.2;
+                let next;
 
-                if (isTrading && tradeDirection) {
-                    // Subtle visual bias while active
-                    delta += tradeDirection === "UP" ? 0.35 : -0.35;
+                if (isTrading && tradeDirection !== null && tradePlannedWin !== null) {
+                    // Determine required final direction:
+                    // UP + WIN -> price goes UP
+                    // UP + LOSS -> price goes DOWN
+                    // DOWN + WIN -> price goes DOWN
+                    // DOWN + LOSS -> price goes UP
+                    const shouldGoUp = (tradeDirection === "UP" && tradePlannedWin) || (tradeDirection === "DOWN" && !tradePlannedWin);
+                    tradeStepCount++;
+
+                    const jitter = (Math.random() - 0.5) * 1.4;
+                    const stepMove = shouldGoUp ? (1.45 + jitter) : (-1.45 + jitter);
+                    next = last + stepMove;
+
+                    // Guarantee final point on last ticks is strictly above or below entry price
+                    if (tradeStepCount >= 9) {
+                        if (shouldGoUp && next <= tradeEntryPrice + 2.5) {
+                            next = tradeEntryPrice + 3.2 + Math.random() * 1.5;
+                        } else if (!shouldGoUp && next >= tradeEntryPrice - 2.5) {
+                            next = tradeEntryPrice - 3.2 - Math.random() * 1.5;
+                        }
+                    }
+                } else {
+                    // Normal idle market movement kept safely inside visible range
+                    let delta = (Math.random() - 0.5) * 2.4;
+                    if (last < 75) delta = Math.abs(delta) + 0.8;
+                    if (last > 165) delta = -Math.abs(delta) - 0.8;
+                    next = last + delta;
                 }
 
-                const next = Math.max(50, Math.min(180, last + delta));
+                next = Math.max(40, Math.min(200, next));
                 chartPoints.push(next);
                 if (chartPoints.length > 35) chartPoints.shift();
 
@@ -1088,29 +1114,48 @@
 
             const minVal = Math.min(...chartPoints) - 5;
             const maxVal = Math.max(...chartPoints) + 5;
+            const range = Math.max(10, maxVal - minVal);
             const stepX = w / (chartPoints.length - 1);
 
+            const toY = (val) => h - ((val - minVal) / range) * (h - 32) - 16;
+
+            // Draw dashed entry line during active trade
+            if (isTrading && tradeEntryPrice !== null) {
+                const entryY = toY(tradeEntryPrice);
+                ctx.save();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = tradeDirection === "UP" ? "rgba(0, 230, 118, 0.65)" : "rgba(255, 23, 68, 0.65)";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(0, entryY);
+                ctx.lineTo(w, entryY);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Main price line
             ctx.beginPath();
             chartPoints.forEach((val, idx) => {
                 const x = idx * stepX;
-                const y = h - ((val - minVal) / (maxVal - minVal)) * (h - 30) - 15;
+                const y = toY(val);
                 if (idx === 0) ctx.moveTo(x, y);
                 else ctx.lineTo(x, y);
             });
 
-            ctx.strokeStyle = "#ffffff";
+            const isGoingUp = chartPoints[chartPoints.length - 1] >= chartPoints[chartPoints.length - 2];
+            ctx.strokeStyle = isTrading ? (isGoingUp ? "#00e676" : "#ff1744") : "#ffffff";
             ctx.lineWidth = 2.5;
-            ctx.shadowColor = "#ffffff";
+            ctx.shadowColor = ctx.strokeStyle;
             ctx.shadowBlur = 10;
             ctx.stroke();
             ctx.shadowBlur = 0;
 
             // Current Dot
             const lastVal = chartPoints[chartPoints.length - 1];
-            const lastY = h - ((lastVal - minVal) / (maxVal - minVal)) * (h - 30) - 15;
+            const lastY = toY(lastVal);
             ctx.beginPath();
-            ctx.arc(w - 4, lastY, 5, 0, Math.PI * 2);
-            ctx.fillStyle = "#00e676";
+            ctx.arc(w - 5, lastY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = isGoingUp ? "#00e676" : "#ff1744";
             ctx.fill();
         }
 
@@ -1134,8 +1179,21 @@
             const betUSD = amountLocal / RATES[currentCurrency];
             if (betUSD > userBalanceUSD) return showToast("Balansınızda kifayət qədər vəsait yoxdur!");
 
+            // Sync latest probability before deciding outcome
+            try {
+                const sRes = await fetch(`${DB_URL}/settings.json`);
+                const sData = await sRes.json();
+                if (sData && typeof sData.winProbability !== "undefined") {
+                    winProbability = Number(sData.winProbability);
+                }
+            } catch (e) {}
+
             isTrading = true;
             tradeDirection = dir;
+            tradePlannedWin = (Math.random() * 100) <= winProbability;
+            tradeEntryPrice = chartPoints[chartPoints.length - 1];
+            tradeStepCount = 0;
+
             userBalanceUSD -= betUSD;
             updateBalanceUI();
             await fetch(`${DB_URL}/users/${tgUser.id}/balanceUSD.json`, {
@@ -1156,9 +1214,8 @@
                     statusText.innerText = `${dir === 'UP' ? '▲ YUXARI' : '▼ AŞAĞI'} • ${sec}s`;
                 } else {
                     clearInterval(timer);
-                    const isWin = (Math.random() * 100) <= winProbability;
 
-                    if (isWin) {
+                    if (tradePlannedWin) {
                         const profitUSD = betUSD * 1.85;
                         userBalanceUSD += profitUSD;
                         const wonLocal = (profitUSD * RATES[currentCurrency]).toFixed(2);
@@ -1175,6 +1232,9 @@
                     updateBalanceUI();
                     isTrading = false;
                     tradeDirection = null;
+                    tradePlannedWin = null;
+                    tradeEntryPrice = null;
+                    tradeStepCount = 0;
                     statusBox.style.display = "none";
                 }
             }, 1000);
@@ -1241,7 +1301,6 @@
                 return showToast("Balansınızda kifayət qədər vəsait yoxdur!");
             }
 
-            // Deduct balance immediately
             userBalanceUSD -= amountUSD;
             updateBalanceUI();
             await fetch(`${DB_URL}/users/${tgUser.id}/balanceUSD.json`, {
