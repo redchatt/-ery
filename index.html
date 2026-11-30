@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SaaS Option - Trading Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-black: #050507;
+            --card-bg: #0f1015;
+            --card-border: rgba(255, 255, 255, 0.12);
+            --neon-white: #ffffff;
+            --neon-glow: 0 0 15px rgba(255, 255, 255, 0.45);
+            --green: #00e676;
+            --green-glow: 0 0 18px rgba(0, 230, 118, 0.5);
+            --red: #ff1744;
+            --red-glow: 0 0 18px rgba(255, 23, 68, 0.5);
+            --text-muted: #8a8f9e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--neon-white);
+            overflow-x: hidden;
+            padding-bottom: 85px;
+            min-height: 100vh;
+        }
+
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
+
+        .logo-circle {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.7), inset 0 0 15px rgba(255, 255, 255, 0.4);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 24px;
+            animation: pulseLogo 2s infinite alternate;
+        }
+
+        .logo-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        @keyframes pulseLogo {
+            0% { transform: scale(0.96); box-shadow: 0 0 15px rgba(255, 255, 255, 0.5); }
+            100% { transform: scale(1.04); box-shadow: 0 0 30px rgba(255, 255, 255, 0.9); }
+        }
+
+        .brand-title {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: var(--neon-glow);
+            margin-bottom: 20px;
+        }
+
+        .loader-bar-bg {
+            width: 210px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .loader-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #ffffff;
+            box-shadow: 0 0 12px #ffffff;
+            border-radius: 10px;
+            transition: width 0.2s linear;
+        }
+
+        /* Ban Screen */
+        #ban-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #050507;
+            z-index: 10000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 25px;
+        }
+
+        /* Top Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: rgba(15, 16, 21, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--card-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .balance-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #161821;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.08);
+        }
+
+        .currency-select {
+            background: #050507;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            padding: 4px 6px;
+            font-size: 12px;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .balance-amount {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+        }
+
+        .lang-selector {
+            display: flex;
+            gap: 5px;
+        }
+
+        .lang-btn {
+            background: #161821;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #fff;
+            padding: 5px 7px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .lang-btn.active {
+            background: #ffffff;
+            color: #000000;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.7);
+            border-color: #ffffff;
+        }
+
+        /* Live Payout Ticker */
+        .ticker-wrap {
+            background: rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid var(--card-border);
+            padding: 7px 15px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--green);
+            flex-shrink: 0;
+        }
+
+        /* Page Sections */
+        .section {
+            display: none;
+            padding: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Trading Chart Card */
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+            margin-bottom: 14px;
+            position: relative;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .asset-badge {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .payout-badge {
+            color: var(--green);
+            font-weight: 800;
+            text-shadow: 0 0 8px rgba(0, 230, 118, 0.4);
+        }
+
+        canvas#tradeChart {
+            width: 100%;
+            height: 220px;
+            background: #07080b;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: block;
+        }
+
+        /* Trade Controls */
+        .trade-controls {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .bet-input-group {
+            margin-bottom: 12px;
+        }
+
+        .bet-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .bet-input {
+            width: 100%;
+            background: #050507;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+        }
+
+        .bet-input:focus {
+            border-color: #ffffff;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+        }
+
+        .trade-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn-up, .btn-down {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 800;
+            text-transform: uppercase;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.15s;
+        }
+
+        .btn-up {
+            background: var(--green);
+            color: #000;
+            box-shadow: var(--green-glow);
+        }
+
+        .btn-down {
+            background: var(--red);
+            color: #fff;
+            box-shadow: var(--red-glow);
+        }
+
+        .btn-up:active, .btn-down:active {
+            transform: scale(0.96);
+        }
+
+        /* Active Trade Timer */
+        #active-trade-box {
+            display: none;
+            margin-top: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 10px 14px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* Deposit Banner */
+        .deposit-promo-card {
+            background: linear-gradient(145deg, #14161f, #090a0f);
+            border: 1px solid #ffffff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 18px;
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .deposit-promo-card img {
+            width: 68px;
+            height: 68px;
+            border-radius: 14px;
+            object-fit: cover;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            margin-bottom: 10px;
+        }
+
+        .promo-highlight {
+            font-size: 18px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
+            margin: 6px 0 14px 0;
+        }
+
+        .btn-neon-white {
+            display: inline-block;
+            width: 100%;
+            background: #ffffff;
+            color: #000000;
+            font-weight: 800;
+            font-size: 15px;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            text-decoration: none;
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        /* Bank Cards */
+        .bank-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .bank-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .bank-card.selected {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.35);
+        }
+
+        .bank-card img {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            object-fit: cover;
+            margin-bottom: 6px;
+        }
+
+        .bank-card-name {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .withdraw-form {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            background: #050507;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .fee-summary {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 10px;
+            font-size: 12px;
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        /* Withdrawal History */
+        .history-item {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+
+        .status-pending { color: #ffd600; font-weight: 700; }
+        .status-approved { color: var(--green); font-weight: 700; }
+        .status-rejected { color: var(--red); font-weight: 700; }
+
+        /* Profile Card */
+        .profile-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            margin: 0 auto 14px auto;
+        }
+
+        .avatar-wrapper img {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
+        }
+
+        .avatar-upload-btn {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: #ffffff;
+            color: #000;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 0 10px #fff;
+        }
+
+        .profile-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 14px;
+        }
+
+        /* Bottom Navigation */
+        nav.bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(12, 13, 18, 0.96);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(255, 255, 255, 0.15);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            padding: 10px 0;
+            z-index: 200;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-item.active {
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-icon {
+            font-size: 19px;
+        }
+
+        /* Toast Alert */
+        #toast {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            color: #000000;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+            z-index: 9000;
+            display: none;
+            text-align: center;
+            max-width: 90%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="logo-circle">
+            <img src="photo_2026-11-30_13-15-03.jpg" alt="SaaS Option Logo">
+        </div>
+        <div class="brand-title">SaaS Option</div>
+        <div class="loader-bar-bg">
+            <div class="loader-bar-fill" id="loader-fill"></div>
+        </div>
+    </div>
+
+    <!-- Ban Screen -->
+    <div id="ban-screen">
+        <h2 style="color: var(--red); margin-bottom: 10px;">HESAB BLOKLANIB / BANNED</h2>
+        <p style="color: var(--text-muted); font-size: 14px;">Sizin hesabınız administrasiya tərəfindən məhdudlaşdırılıb.</p>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast"></div>
+
+    <!-- Top Header -->
+    <header>
+        <div class="balance-box">
+            <select id="currency-select" class="currency-select" onchange="changeCurrency()">
+                <option value="USD">🇺🇸 USD ($)</option>
+                <option value="AZN">🇦🇿 AZN (₼)</option>
+                <option value="TRY">🇹🇷 TRY (₺)</option>
+                <option value="RUB">🇷🇺 RUB (₽)</option>
+            </select>
+            <span class="balance-amount" id="display-balance">$0.00</span>
+        </div>
+
+        <div class="lang-selector">
+            <button class="lang-btn active" onclick="setLang('az', this)">🇦🇿 AZ</button>
+            <button class="lang-btn" onclick="setLang('tr', this)">🇹🇷 TR</button>
+            <button class="lang-btn" onclick="setLang('ru', this)">🇷🇺 RUS</button>
+            <button class="lang-btn" onclick="setLang('en', this)">🇬🇧 İNG</button>
+        </div>
+    </header>
+
+    <!-- Live Fake Payout Ticker -->
+    <div class="ticker-wrap">
+        <div class="live-dot"></div>
+        <span id="live-ticker-text">Rəsul 20 AZN çıxarış etdi • Uğurlu ödəniş</span>
+    </div>
+
+    <!-- SECTION 1: TRADING (OYUN) -->
+    <div id="sec-trade" class="section active">
+        <div class="chart-card">
+            <div class="chart-header">
+                <span class="asset-badge">⚡ SaaS/USDT OTC</span>
+                <span class="payout-badge" data-i18n="profitRate">Gəlir: +85%</span>
+            </div>
+            <canvas id="tradeChart" width="400" height="220"></canvas>
+        </div>
+
+        <div class="trade-controls">
+            <div class="bet-input-group">
+                <div class="bet-label-row">
+                    <span data-i18n="betAmount">Mərc Məbləği</span>
+                    <span id="bet-limits-label">Min: $1 - Max: $10</span>
+                </div>
+                <input type="number" id="bet-amount" class="bet-input" value="1" step="any">
+            </div>
+
+            <div class="trade-buttons">
+                <button class="btn-up" onclick="placeTrade('UP')">
+                    ▲ <span data-i18n="btnUp">YUXARI</span>
+                </button>
+                <button class="btn-down" onclick="placeTrade('DOWN')">
+                    ▼ <span data-i18n="btnDown">AŞAĞI</span>
+                </button>
+            </div>
+
+            <div id="active-trade-box">
+                <span id="active-trade-status">Əməliyyat gedir... 5s</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 2: WALLET / DEPOSIT & WITHDRAW -->
+    <div id="sec-wallet" class="section">
+        <!-- Deposit Card -->
+        <div class="deposit-promo-card">
+            <img src="photo_2026-11-30_13-17-24.jpg" alt="Deposit Bonus">
+            <div style="font-size: 13px; color: var(--text-muted);" data-i18n="depositSub">Xüsusi Depozit Kampaniyası</div>
+            <div class="promo-highlight" data-i18n="depositOffer">5 Dollar üstündə 2 Dollar Hədiyyə!</div>
+            <a href="https://t.me/saasoption1" target="_blank" class="btn-neon-white" data-i18n="btnDeposit">Balans Əlavə Et</a>
+        </div>
+
+        <h3 style="font-size: 15px; margin-bottom: 10px;" data-i18n="withdrawTitle">Çıxarış Üsulunu Seçin</h3>
+        <div class="bank-grid">
+            <div class="bank-card selected" onclick="selectBank('ABB', this)">
+                <img src="photo_2026-11-30_13-18-13.jpg" alt="ABB Bank">
+                <div class="bank-card-name">ABB Bank</div>
+            </div>
+            <div class="bank-card" onclick="selectBank('ZIRAAT', this)">
+                <img src="photo_2026-11-30_13-16-41.jpg" alt="Ziraat Bank">
+                <div class="bank-card-name">Ziraat Bank</div>
+            </div>
+            <div class="bank-card" onclick="selectBank('SBER', this)">
+                <img src="photo_2026-11-30_13-17-24.jpg" alt="Sberbank">
+                <div class="bank-card-name">Sberbank</div>
+            </div>
+        </div>
+
+        <div class="withdraw-form">
+            <div class="form-group">
+                <label data-i18n="cardLabel">16 Rəqəmli Kart Nömrəsi</label>
+                <input type="text" id="card-number" class="form-control" placeholder="xxxx xxxx xxxx xxxx" maxlength="19" oninput="formatCardInput(this)">
+            </div>
+
+            <div class="form-group">
+                <label id="withdraw-limit-label">Məbləğ (Min: 15 AZN - Max: 500 AZN)</label>
+                <input type="number" id="withdraw-amount" class="form-control" placeholder="0.00" step="any" oninput="calculateFee()">
+            </div>
+
+            <div class="fee-summary">
+                <div style="display:flex; justify-content:space-between;">
+                    <span data-i18n="commissionLabel">Xidmət haqqı (1.5%):</span>
+                    <span id="fee-amount">0.00</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; color: var(--green); font-weight:700;">
+                    <span data-i18n="netReceiveLabel">Hesaba köçəcək məbləğ:</span>
+                    <span id="net-amount">0.00</span>
+                </div>
+            </div>
+
+            <button class="btn-neon-white" onclick="submitWithdrawal()" data-i18n="btnWithdraw">Çıxarış Sorğusu Göndər</button>
+        </div>
+
+        <h3 style="font-size: 15px; margin: 18px 0 8px 0;" data-i18n="liveStatusTitle">Canlı Çıxarış İzləmə</h3>
+        <div id="withdrawal-history-list"></div>
+    </div>
+
+    <!-- SECTION 3: PROFILE -->
+    <div id="sec-profile" class="section">
+        <div class="profile-card">
+            <div class="avatar-wrapper">
+                <img id="profile-avatar" src="photo_2026-11-30_13-15-03.jpg" alt="Avatar">
+                <label for="avatar-upload" class="avatar-upload-btn">+</label>
+                <input type="file" id="avatar-upload" accept="image/*" style="display:none" onchange="uploadAvatar(event)">
+            </div>
+            <h3 id="profile-name" style="margin-bottom: 4px;">İstifadəçi</h3>
+            <p id="profile-username" style="color: var(--text-muted); font-size: 13px; margin-bottom: 16px;">@telegram_user</p>
+
+            <div class="profile-info-row">
+                <span style="color: var(--text-muted);" data-i18n="userIdLabel">Unikal ID:</span>
+                <strong id="profile-custom-id" style="letter-spacing: 1px;">------</strong>
+            </div>
+            <div class="profile-info-row">
+                <span style="color: var(--text-muted);" data-i18n="tgStatusLabel">Telegram Bağlantısı:</span>
+                <strong style="color: var(--green);" data-i18n="connectedText">Avtomatik Bağlıdır ✓</strong>
+            </div>
+            <div class="profile-info-row" style="border-bottom:none;">
+                <span style="color: var(--text-muted);" data-i18n="mainBalanceLabel">Əsas Balans (USD):</span>
+                <strong id="profile-usd-balance">$0.00</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('sec-trade', this)">
+            <span class="nav-icon">📈</span>
+            <span data-i18n="navTrade">Ticarət</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('sec-wallet', this)">
+            <span class="nav-icon">💳</span>
+            <span data-i18n="navWallet">Kassa</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('sec-profile', this)">
+            <span class="nav-icon">👤</span>
+            <span data-i18n="navProfile">Profil</span>
+        </button>
+    </nav>
+
+    <script>
+        const DB_URL = "https://sell-c3c89-default-rtdb.firebaseio.com";
+        const RATES = { USD: 1, AZN: 1.70, TRY: 34.50, RUB: 98.00 };
+        const SYMBOLS = { USD: "$", AZN: "₼", TRY: "₺", RUB: "₽" };
+
+        const BANK_RULES = {
+            ABB: { currency: "AZN", min: 15, max: 500, label: "Min: 15 AZN - Max: 500 AZN" },
+            ZIRAAT: { currency: "TRY", min: 448.28, max: 14942.68, label: "Min: 448.28 TRY - Max: 14,942.68 TRY" },
+            SBER: { currency: "RUB", min: 726.54, max: 24218.12, label: "Min: 726.54 RUB - Max: 24,218.12 RUB" }
+        };
+
+        const TRANSLATIONS = {
+            az: {
+                profitRate: "Gəlir: +85%",
+                betAmount: "Mərc Məbləği",
+                btnUp: "YUXARI",
+                btnDown: "AŞAĞI",
+                depositSub: "Xüsusi Depozit Kampaniyası",
+                depositOffer: "5 Dollar üstündə 2 Dollar Hədiyyə!",
+                btnDeposit: "Balans Əlavə Et",
+                withdrawTitle: "Çıxarış Üsulunu Seçin",
+                cardLabel: "16 Rəqəmli Kart Nömrəsi",
+                commissionLabel: "Xidmət haqqı (1.5%):",
+                netReceiveLabel: "Hesaba köçəcək məbləğ:",
+                btnWithdraw: "Çıxarış Sorğusu Göndər",
+                liveStatusTitle: "Canlı Çıxarış İzləmə",
+                userIdLabel: "Unikal ID:",
+                tgStatusLabel: "Telegram Bağlantısı:",
+                connectedText: "Avtomatik Bağlıdır ✓",
+                mainBalanceLabel: "Əsas Balans (USD):",
+                navTrade: "Ticarət",
+                navWallet: "Kassa",
+                navProfile: "Profil",
+                statusPending: "Gözləmədədir",
+                statusApproved: "Ödəniş edildi",
+                statusRejected: "Rədd edildi"
+            },
+            tr: {
+                profitRate: "Kazanç: +85%",
+                betAmount: "İşlem Tutarı",
+                btnUp: "YUKARI",
+                btnDown: "AŞAĞI",
+                depositSub: "Özel Yatırım Kampanyası",
+                depositOffer: "5 Dolar üzerine 2 Dolar Hediye!",
+                btnDeposit: "Bakiye Ekle",
+                withdrawTitle: "Çekim Yöntemi Seçin",
+                cardLabel: "16 Haneli Kart Numarası",
+                commissionLabel: "Hizmet bedeli (%1.5):",
+                netReceiveLabel: "Hesaba geçecek tutar:",
+                btnWithdraw: "Çekim Talebi Gönder",
+                liveStatusTitle: "Canlı Çekim Takibi",
+                userIdLabel: "Benzersiz ID:",
+                tgStatusLabel: "Telegram Bağlantısı:",
+                connectedText: "Otomatik Bağlı ✓",
+                mainBalanceLabel: "Ana Bakiye (USD):",
+                navTrade: "İşlem",
+                navWallet: "Cüzdan",
+                navProfile: "Profil",
+                statusPending: "Beklemede",
+                statusApproved: "Ödeme yapıldı",
+                statusRejected: "Reddedildi"
+            },
+            ru: {
+                profitRate: "Доход: +85%",
+                betAmount: "Сумма сделки",
+                btnUp: "ВВЕРХ",
+                btnDown: "ВНИЗ",
+                depositSub: "Специальная акция пополнения",
+                depositOffer: "К 5 долларам + 2 доллара в подарок!",
+                btnDeposit: "Пополнить баланс",
+                withdrawTitle: "Выберите способ вывода",
+                cardLabel: "16-значный номер карты",
+                commissionLabel: "Комиссия (1.5%):",
+                netReceiveLabel: "Сумма к получению:",
+                btnWithdraw: "Отправить заявку на вывод",
+                liveStatusTitle: "Статус выводов в реальном времени",
+                userIdLabel: "Уникальный ID:",
+                tgStatusLabel: "Привязка Telegram:",
+                connectedText: "Автоматически привязан ✓",
+                mainBalanceLabel: "Основной баланс (USD):",
+                navTrade: "Торговля",
+                navWallet: "Касса",
+                navProfile: "Профиль",
+                statusPending: "В ожидании",
+                statusApproved: "Выплачено",
+                statusRejected: "Отклонено"
+            },
+            en: {
+                profitRate: "Payout: +85%",
+                betAmount: "Trade Amount",
+                btnUp: "UP",
+                btnDown: "DOWN",
+                depositSub: "Special Deposit Bonus",
+                depositOffer: "Deposit $5 & Get $2 Free Gift!",
+                btnDeposit: "Add Balance",
+                withdrawTitle: "Select Withdrawal Method",
+                cardLabel: "16-Digit Card Number",
+                commissionLabel: "Service Fee (1.5%):",
+                netReceiveLabel: "Net Amount to Receive:",
+                btnWithdraw: "Submit Withdrawal Request",
+                liveStatusTitle: "Live Withdrawal Tracking",
+                userIdLabel: "Unique ID:",
+                tgStatusLabel: "Telegram Connection:",
+                connectedText: "Auto Connected ✓",
+                mainBalanceLabel: "Main Balance (USD):",
+                navTrade: "Trade",
+                navWallet: "Wallet",
+                navProfile: "Profile",
+                statusPending: "Pending",
+                statusApproved: "Paid",
+                statusRejected: "Rejected"
+            }
+        };
+
+        let currentLang = "az";
+        let currentCurrency = "USD";
+        let selectedBank = "ABB";
+        let userBalanceUSD = 0;
+        let winProbability = 45;
+        let isTrading = false;
+        let tgUser = { id: "guest_" + Math.floor(100000 + Math.random() * 900000), name: "İstifadəçi", username: "saas_trader" };
+
+        // Splash Loader
+        window.addEventListener("load", () => {
+            let progress = 0;
+            const bar = document.getElementById("loader-fill");
+            const interval = setInterval(() => {
+                progress += 10;
+                bar.style.width = progress + "%";
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        document.getElementById("splash-screen").style.opacity = "0";
+                        setTimeout(() => document.getElementById("splash-screen").style.display = "none", 600);
+                    }, 300);
+                }
+            }, 140);
+
+            initTelegramAndUser();
+            startChartEngine();
+            startFakeTicker();
+            setInterval(syncUserData, 4000);
+        });
+
+        function generateRandom6ID() {
+            const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            let res = "";
+            for (let i = 0; i < 6; i++) res += chars.charAt(Math.floor(Math.random() * chars.length));
+            return res;
+        }
+
+        async function initTelegramAndUser() {
+            if (window.Telegram && window.Telegram.WebApp) {
+                const webapp = window.Telegram.WebApp;
+                webapp.ready();
+                webapp.expand();
+                if (webapp.initDataUnsafe && webapp.initDataUnsafe.user) {
+                    const u = webapp.initDataUnsafe.user;
+                    tgUser.id = String(u.id);
+                    tgUser.name = [u.first_name, u.last_name].filter(Boolean).join(" ") || "Trader";
+                    tgUser.username = u.username ? "@" + u.username : "ID:" + u.id;
+                }
+            }
+
+            document.getElementById("profile-name").innerText = tgUser.name;
+            document.getElementById("profile-username").innerText = tgUser.username;
+
+            const savedAvatar = localStorage.getItem("saas_avatar_" + tgUser.id);
+            if (savedAvatar) document.getElementById("profile-avatar").src = savedAvatar;
+
+            try {
+                const res = await fetch(`${DB_URL}/users/${tgUser.id}.json`);
+                const data = await res.json();
+                if (!data) {
+                    const customId = generateRandom6ID();
+                    const newUser = {
+                        tgId: tgUser.id,
+                        customId: customId,
+                        name: tgUser.name,
+                        username: tgUser.username,
+                        balanceUSD: 0,
+                        banned: false,
+                        createdAt: Date.now()
+                    };
+                    await fetch(`${DB_URL}/users/${tgUser.id}.json`, {
+                        method: "PUT",
+                        body: JSON.stringify(newUser)
+                    });
+                    document.getElementById("profile-custom-id").innerText = customId;
+                } else {
+                    if (data.banned) document.getElementById("ban-screen").style.display = "flex";
+                    userBalanceUSD = parseFloat(data.balanceUSD || 0);
+                    document.getElementById("profile-custom-id").innerText = data.customId || generateRandom6ID();
+                }
+            } catch (e) {
+                console.error(e);
+            }
+            updateBalanceUI();
+            syncUserData();
+        }
+
+        async function syncUserData() {
+            try {
+                const [uRes, sRes, wRes] = await Promise.all([
+                    fetch(`${DB_URL}/users/${tgUser.id}.json`),
+                    fetch(`${DB_URL}/settings.json`),
+                    fetch(`${DB_URL}/withdrawals.json`)
+                ]);
+                const uData = await uRes.json();
+                const sData = await sRes.json();
+                const wData = await wRes.json();
+
+                if (uData) {
+                    if (uData.banned) {
+                        document.getElementById("ban-screen").style.display = "flex";
+                        return;
+                    }
+                    userBalanceUSD = parseFloat(uData.balanceUSD || 0);
+                    updateBalanceUI();
+                }
+                if (sData && typeof sData.winProbability !== "undefined") {
+                    winProbability = Number(sData.winProbability);
+                }
+                renderWithdrawals(wData);
+            } catch (e) {}
+        }
+
+        function updateBalanceUI() {
+            const converted = userBalanceUSD * RATES[currentCurrency];
+            document.getElementById("display-balance").innerText = `${SYMBOLS[currentCurrency]}${converted.toFixed(2)}`;
+            document.getElementById("profile-usd-balance").innerText = `$${userBalanceUSD.toFixed(2)}`;
+
+            const limits = {
+                USD: "Min: $1 - Max: $10",
+                AZN: "Min: 1 AZN - Max: 10 AZN",
+                TRY: "Min: 30 TRY - Max: 290 TRY",
+                RUB: "Min: 45 RUB - Max: 485 RUB"
+            };
+            document.getElementById("bet-limits-label").innerText = limits[currentCurrency];
+        }
+
+        function changeCurrency() {
+            currentCurrency = document.getElementById("currency-select").value;
+            updateBalanceUI();
+        }
+
+        function setLang(lang, btn) {
+            currentLang = lang;
+            document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+
+            const dict = TRANSLATIONS[lang];
+            document.querySelectorAll("[data-i18n]").forEach(el => {
+                const key = el.getAttribute("data-i18n");
+                if (dict[key]) el.innerText = dict[key];
+            });
+            syncUserData();
+        }
+
+        function switchTab(secId, btn) {
+            document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+            document.getElementById(secId).classList.add("active");
+            document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+            btn.classList.add("active");
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.innerText = msg;
+            t.style.display = "block";
+            setTimeout(() => t.style.display = "none", 3000);
+        }
+
+        // Live Chart Engine
+        let chartPoints = [100, 102, 101, 104, 103, 106, 105, 108, 107, 110, 109, 112, 114, 113, 115, 114, 116, 118, 117, 119];
+        let tradeDirection = null;
+        let entryPrice = null;
+
+        function startChartEngine() {
+            const canvas = document.getElementById("tradeChart");
+            const ctx = canvas.getContext("2d");
+
+            setInterval(() => {
+                const last = chartPoints[chartPoints.length - 1];
+                let delta = (Math.random() - 0.49) * 3.2;
+
+                if (isTrading && tradeDirection) {
+                    // Subtle visual bias while active
+                    delta += tradeDirection === "UP" ? 0.35 : -0.35;
+                }
+
+                const next = Math.max(50, Math.min(180, last + delta));
+                chartPoints.push(next);
+                if (chartPoints.length > 35) chartPoints.shift();
+
+                drawChart(ctx, canvas.width, canvas.height);
+            }, 450);
+        }
+
+        function drawChart(ctx, w, h) {
+            ctx.clearRect(0, 0, w, h);
+
+            // Grid lines
+            ctx.strokeStyle = "rgba(255,255,255,0.06)";
+            ctx.lineWidth = 1;
+            for (let y = 30; y < h; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            const minVal = Math.min(...chartPoints) - 5;
+            const maxVal = Math.max(...chartPoints) + 5;
+            const stepX = w / (chartPoints.length - 1);
+
+            ctx.beginPath();
+            chartPoints.forEach((val, idx) => {
+                const x = idx * stepX;
+                const y = h - ((val - minVal) / (maxVal - minVal)) * (h - 30) - 15;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2.5;
+            ctx.shadowColor = "#ffffff";
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Current Dot
+            const lastVal = chartPoints[chartPoints.length - 1];
+            const lastY = h - ((lastVal - minVal) / (maxVal - minVal)) * (h - 30) - 15;
+            ctx.beginPath();
+            ctx.arc(w - 4, lastY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = "#00e676";
+            ctx.fill();
+        }
+
+        async function placeTrade(dir) {
+            if (isTrading) return showToast("Aktiv əməliyyat bitənə qədər gözləyin!");
+
+            const amountLocal = parseFloat(document.getElementById("bet-amount").value);
+            if (isNaN(amountLocal) || amountLocal <= 0) return showToast("Düzgün məbləğ daxil edin!");
+
+            const minMax = {
+                USD: [1, 10],
+                AZN: [1, 10],
+                TRY: [30, 290],
+                RUB: [45, 485]
+            }[currentCurrency];
+
+            if (amountLocal < minMax[0] || amountLocal > minMax[1]) {
+                return showToast(`Limit: ${minMax[0]} - ${minMax[1]} ${currentCurrency}`);
+            }
+
+            const betUSD = amountLocal / RATES[currentCurrency];
+            if (betUSD > userBalanceUSD) return showToast("Balansınızda kifayət qədər vəsait yoxdur!");
+
+            isTrading = true;
+            tradeDirection = dir;
+            userBalanceUSD -= betUSD;
+            updateBalanceUI();
+            await fetch(`${DB_URL}/users/${tgUser.id}/balanceUSD.json`, {
+                method: "PUT",
+                body: JSON.stringify(Number(userBalanceUSD.toFixed(4)))
+            });
+
+            const statusBox = document.getElementById("active-trade-box");
+            const statusText = document.getElementById("active-trade-status");
+            statusBox.style.display = "block";
+
+            let sec = 5;
+            statusText.innerText = `${dir === 'UP' ? '▲ YUXARI' : '▼ AŞAĞI'} • ${sec}s`;
+
+            const timer = setInterval(async () => {
+                sec--;
+                if (sec > 0) {
+                    statusText.innerText = `${dir === 'UP' ? '▲ YUXARI' : '▼ AŞAĞI'} • ${sec}s`;
+                } else {
+                    clearInterval(timer);
+                    const isWin = (Math.random() * 100) <= winProbability;
+
+                    if (isWin) {
+                        const profitUSD = betUSD * 1.85;
+                        userBalanceUSD += profitUSD;
+                        const wonLocal = (profitUSD * RATES[currentCurrency]).toFixed(2);
+                        showToast(`Təbriklər! +${wonLocal} ${currentCurrency} qazandınız!`);
+                    } else {
+                        showToast("Təəssüf, bu raundda uduzdunuz.");
+                    }
+
+                    await fetch(`${DB_URL}/users/${tgUser.id}/balanceUSD.json`, {
+                        method: "PUT",
+                        body: JSON.stringify(Number(userBalanceUSD.toFixed(4)))
+                    });
+
+                    updateBalanceUI();
+                    isTrading = false;
+                    tradeDirection = null;
+                    statusBox.style.display = "none";
+                }
+            }, 1000);
+        }
+
+        // Fake Live Ticker
+        function startFakeTicker() {
+            const fakeLogs = [
+                "Rəsul 20 AZN çıxarış etdi • ABB Bank",
+                "Michel 55 USD çıxarış etdi • Uğurlu",
+                "Elvin 145 AZN çıxarış etdi • ABB Bank",
+                "Murad 1,850 TRY çıxarış etdi • Ziraat Bank",
+                "Aysel 80 AZN çıxarış etdi • ABB Bank",
+                "Dmitry 4,500 RUB çıxarış etdi • Sberbank",
+                "Kənan 310 AZN çıxarış etdi • ABB Bank",
+                "Emre 3,200 TRY çıxarış etdi • Ziraat Bank"
+            ];
+            let idx = 0;
+            setInterval(() => {
+                idx = (idx + 1) % fakeLogs.length;
+                document.getElementById("live-ticker-text").innerText = fakeLogs[idx];
+            }, 3500);
+        }
+
+        // Withdrawal Logic
+        function selectBank(bank, el) {
+            selectedBank = bank;
+            document.querySelectorAll(".bank-card").forEach(c => c.classList.remove("selected"));
+            el.classList.add("selected");
+            document.getElementById("withdraw-limit-label").innerText = `Məbləğ (${BANK_RULES[bank].label})`;
+            calculateFee();
+        }
+
+        function formatCardInput(input) {
+            let digits = input.value.replace(/\D/g, "").substring(0, 16);
+            let formatted = digits.replace(/(.{4})/g, "$1 ").trim();
+            input.value = formatted;
+        }
+
+        function calculateFee() {
+            const amt = parseFloat(document.getElementById("withdraw-amount").value) || 0;
+            const cur = BANK_RULES[selectedBank].currency;
+            const fee = amt * 0.015;
+            const net = Math.max(0, amt - fee);
+            document.getElementById("fee-amount").innerText = `${fee.toFixed(2)} ${cur}`;
+            document.getElementById("net-amount").innerText = `${net.toFixed(2)} ${cur}`;
+        }
+
+        async function submitWithdrawal() {
+            const rawCard = document.getElementById("card-number").value.replace(/\s/g, "");
+            if (rawCard.length !== 16) {
+                return showToast("Kart nömrəsi tam 16 rəqəm olmalıdır (xxxx xxxx xxxx xxxx)!");
+            }
+
+            const amt = parseFloat(document.getElementById("withdraw-amount").value);
+            const rule = BANK_RULES[selectedBank];
+
+            if (isNaN(amt) || amt < rule.min || amt > rule.max) {
+                return showToast(`Limit xətası! ${rule.label}`);
+            }
+
+            const amountUSD = amt / RATES[rule.currency];
+            if (amountUSD > userBalanceUSD) {
+                return showToast("Balansınızda kifayət qədər vəsait yoxdur!");
+            }
+
+            // Deduct balance immediately
+            userBalanceUSD -= amountUSD;
+            updateBalanceUI();
+            await fetch(`${DB_URL}/users/${tgUser.id}/balanceUSD.json`, {
+                method: "PUT",
+                body: JSON.stringify(Number(userBalanceUSD.toFixed(4)))
+            });
+
+            const fee = amt * 0.015;
+            const net = amt - fee;
+            const reqId = "wd_" + Date.now();
+
+            const payload = {
+                id: reqId,
+                tgId: tgUser.id,
+                userName: tgUser.name,
+                bank: selectedBank,
+                card: document.getElementById("card-number").value,
+                amountLocal: amt.toFixed(2),
+                netLocal: net.toFixed(2),
+                currency: rule.currency,
+                amountUSD: Number(amountUSD.toFixed(4)),
+                status: "pending",
+                createdAt: Date.now()
+            };
+
+            await fetch(`${DB_URL}/withdrawals/${reqId}.json`, {
+                method: "PUT",
+                body: JSON.stringify(payload)
+            });
+
+            document.getElementById("withdraw-amount").value = "";
+            calculateFee();
+            showToast("Çıxarış sorğusu göndərildi!");
+            syncUserData();
+        }
+
+        function renderWithdrawals(wData) {
+            const container = document.getElementById("withdrawal-history-list");
+            container.innerHTML = "";
+            if (!wData) return;
+
+            const dict = TRANSLATIONS[currentLang];
+            const list = Object.values(wData)
+                .filter(item => String(item.tgId) === String(tgUser.id))
+                .sort((a, b) => b.createdAt - a.createdAt);
+
+            list.forEach(item => {
+                let statusText = dict.statusPending;
+                let statusClass = "status-pending";
+                if (item.status === "approved") {
+                    statusText = dict.statusApproved;
+                    statusClass = "status-approved";
+                } else if (item.status === "rejected") {
+                    statusText = dict.statusRejected;
+                    statusClass = "status-rejected";
+                }
+
+                const div = document.createElement("div");
+                div.className = "history-item";
+                div.innerHTML = `
+                    <div>
+                        <strong>${item.bank}</strong> • ${item.amountLocal} ${item.currency}<br>
+                        <span style="font-size:11px; color:var(--text-muted);">${item.card}</span>
+                    </div>
+                    <span class="${statusClass}">${statusText}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Profile Picture Upload
+        function uploadAvatar(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgData = e.target.result;
+                document.getElementById("profile-avatar").src = imgData;
+                localStorage.setItem("saas_avatar_" + tgUser.id, imgData);
+                showToast("Profil şəkli yeniləndi!");
+            };
+            reader.readAsDataURL(file);
+        }
+    </script>
+</body>
+</html>
